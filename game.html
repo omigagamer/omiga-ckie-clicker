@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cookie Clicker Deluxe mit Admin & Secret Codes</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f0e6d2;
+    text-align: center;
+    margin: 0; padding: 20px;
+    user-select: none;
+  }
+  h1 { margin-bottom: 5px; }
+  #cookie {
+    width: 180px;
+    cursor: pointer;
+    transition: transform 0.1s ease;
+  }
+  #cookie:active {
+    transform: scale(0.95);
+  }
+  #cookie-count {
+    font-weight: bold;
+    font-size: 1.8em;
+    margin: 10px 0;
+  }
+  button {
+    cursor: pointer;
+    margin: 5px;
+    padding: 8px 12px;
+    font-size: 1em;
+    border-radius: 6px;
+    border: none;
+    background: #8c6e4a;
+    color: #fff;
+    transition: background 0.3s ease;
+  }
+  button:hover:not(:disabled) {
+    background: #a9885c;
+  }
+  button:disabled {
+    background: #ccc;
+    cursor: default;
+  }
+  #admin-panel, #secret-code-panel {
+    display: none;
+    background: #fff9e5;
+    border: 2px solid #d1b85c;
+    margin: 20px auto;
+    padding: 15px;
+    width: 320px;
+    border-radius: 8px;
+  }
+  #secret-code-panel input {
+    width: 180px;
+    padding: 6px;
+    margin-right: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+  #achievements, #buildings {
+    margin: 20px auto;
+    max-width: 600px;
+    text-align: left;
+  }
+  #achievements h2, #buildings h2 {
+    text-align: center;
+  }
+  .achievement, .secret-achievement {
+    border: 1px solid #bfa76f;
+    background: #fffde7;
+    margin: 4px 0;
+    padding: 6px 10px;
+    border-radius: 4px;
+  }
+  .achievement.unlocked {
+    background: #d8f0d8;
+    border-color: #58a358;
+    font-weight: bold;
+  }
+  .secret-achievement.unlocked {
+    background: #f0e7d8;
+    border-color: #a37c30;
+    font-weight: bold;
+    font-style: italic;
+  }
+  #message {
+    margin: 15px 0;
+    height: 24px;
+    font-style: italic;
+    color: #5b4d2a;
+  }
+  #save-area {
+    margin: 20px 0;
+  }
+  input[type="text"], input[type="password"] {
+    padding: 6px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+  }
+  #buildings button {
+    margin-top: 5px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Cookie Clicker Deluxe</h1>
+
+<img id="cookie" src="https://orteil.dashnet.org/cookieclicker/img/perfectCookie.png" alt="Cookie" />
+
+<p>Cookies: <span id="cookie-count">0</span></p>
+
+<div id="message"></div>
+
+<div id="buildings">
+  <h2>Gebäude kaufen</h2>
+  <!-- Gebäude Buttons dynamisch -->
+</div>
+
+<div id="achievements">
+  <h2>Achievements</h2>
+  <div id="achievement-list"></div>
+  <h3>Secret Achievements</h3>
+  <div id="secret-achievement-list"></div>
+</div>
+
+<div id="save-area">
+  <label for="save-name">Spielstand-Name:</label>
+  <input type="text" id="save-name" placeholder="z.B. admin" />
+  <button id="save-btn">Speichern</button>
+</div>
+
+<div id="pw-input" style="display:none;">
+  <p>Geheimer Zugriff erkannt. Bitte Passwort eingeben:</p>
+  <input type="password" id="admin-password" placeholder="Passwort" />
+  <button id="unlock-btn">Bestätigen</button>
+</div>
+
+<div id="admin-panel">
+  <h3>Admin Panel</h3>
+  <button id="add-1000">+1.000 Cookies</button>
+  <button id="reset-cookies">Cookies zurücksetzen</button>
+  <button id="show-secret-panel">Geheimes Code-Panel öffnen</button>
+  <button id="admin-logout">Admin-Logout</button>
+</div>
+
+<div id="secret-code-panel">
+  <h3>Secret Code Eingabe</h3>
+  <input type="text" id="secret-code-input" placeholder="Code eingeben" />
+  <button id="secret-code-btn">Code bestätigen</button>
+  <button id="close-secret-panel">Schließen</button>
+  <div id="secret-message" style="margin-top:10px; font-style: italic; color: #4a4a4a;"></div>
+</div>
+
+<script>
+(() => {
+  // Spiel-Variablen
+  let cookies = 0;
+  let buildings = [
+    { name: "Keks-Bäcker", price: 15, cps: 0.1, amount: 0 },
+    { name: "Keks-Fabrik", price: 100, cps: 1, amount: 0 },
+    { name: "Keks-Roboter", price: 1100, cps: 8, amount: 0 },
+    { name: "Keks-Bank", price: 12000, cps: 47, amount: 0 },
+    { name: "Keks-Investor", price: 130000, cps: 260, amount: 0 },
+    { name: "Keks-Universität", price: 1400000, cps: 1400, amount: 0 },
+    { name: "Keks-Galaxie", price: 20000000, cps: 7800, amount: 0 },
+    { name: "Keks-Magier", price: 330000000, cps: 44000, amount: 0 },
+    { name: "Keks-Zeitmaschine", price: 5100000000, cps: 260000, amount: 0 },
+    { name: "Keks-Schloss", price: 75000000000, cps: 1600000, amount: 0 },
+    { name: "Keks-Imperium", price: 1000000000000, cps: 10000000, amount: 0 },
+    { name: "Keks-KI", price: 14000000000000, cps: 70000000, amount: 0 },
+    { name: "Keks-Quantencomputer", price: 170000000000000, cps: 400000000, amount: 0 },
+    { name: "Keks-Zeitreisender", price: 2100000000000000, cps: 2200000000, amount: 0 },
+    { name: "Keks-Gottheit", price: 26000000000000000, cps: 12000000000, amount: 0 }
+  ];
+
+  // Achievements
+  let achievements = [
+    { id: 1, name: "Erster Keks", desc: "Klicke das erste Mal auf den Keks", condition: () => cookies >= 1, unlocked: false },
+    { id: 2, name: "Cookie Sammler", desc: "Sammle 100 Cookies", condition: () => cookies >= 100, unlocked: false },
+    { id: 3, name: "Bäcker", desc: "Kaufe dein erstes Gebäude", condition: () => totalBuildings() >= 1, unlocked: false },
+    { id: 4, name: "Viel Keks", desc: "Sammle 1.000 Cookies", condition: () => cookies >= 1000, unlocked: false },
+    { id: 5, name: "Mega Bäcker", desc: "Kaufe 10 Gebäude", condition: () => totalBuildings() >= 10, unlocked: false },
+    { id: 6, name: "Cookie Meister", desc: "Sammle 10.000 Cookies", condition: () => cookies >= 10000, unlocked: false },
+    { id: 7, name: "Keksimperium", desc: "Besitze mindestens 1 Keks-Imperium", condition: () => buildings[10].amount >= 1, unlocked: false }
+  ];
+
+  // Secret Achievements
+  let secretAchievements = [
+    { id: "secret1", name: "Geheimer Keks", desc: "Finde den versteckten Code", unlocked: false },
+    { id: "secret2", name: "Admin Special", desc: "Entdecke das Admin Panel", unlocked: false }
+  ];
+
+  // Elemente
+  const cookieElem = document.getElementById('cookie');
+  const cookieCountElem = document.getElementById('cookie-count');
+  const messageElem = document.getElementById('message');
+  const buildingsDiv = document.getElementById('buildings');
+  const achievementListElem = document.getElementById('achievement-list');
+  const secretAchievementListElem = document.getElementById('secret-achievement-list');
+  const saveBtn = document.getElementById('save-btn');
+  const saveNameInput = document.getElementById('save-name');
+  const pwInputDiv = document.getElementById('pw-input');
+  const adminPasswordInput = document.getElementById('admin-password');
+  const unlockBtn = document.getElementById('unlock-btn');
+  const adminPanel = document.getElementById('admin-panel');
+  const add1000Btn = document.getElementById('add-1000');
+  const resetCookiesBtn = document.getElementById('reset-cookies');
+  const showSecretPanelBtn = document.getElementById('show-secret-panel');
+  const adminLogoutBtn = document.getElementById('admin-logout');
+  const secretCodePanel = document.getElementById('secret-code-panel');
+  const secretCodeInput = document.getElementById('secret-code-input');
+  const secretCodeBtn = document.getElementById('secret-code-btn');
+  const closeSecretPanelBtn = document.getElementById('close-secret-panel');
+  const secretMessageElem = document.getElementById('secret-message');
+
+  // Admin-Status
+  let adminUnlocked = false;
+
+  // Cookies pro Sekunde (CPS) berechnen
+  function cps() {
+    return buildings.reduce((acc, b) => acc + b.cps * b.amount, 0);
+  }
+
+  // Anzahl aller Gebäude
+  function totalBuildings() {
+    return buildings.reduce((acc, b) => acc + b.amount, 0);
+  }
+
+  // Update Anzeige
+  function updateDisplay() {
+    cookieCountElem.textContent = Math.floor(cookies);
+    renderBuildings();
+    renderAchievements();
+  }
+
+  // Gebäudeanzeige rendern
+  function renderBuildings() {
+    buildingsDiv.innerHTML = '<h2>Gebäude kaufen</h2>';
+    buildings.forEach((b, i) => {
+      const btn = document.createElement('button');
+      btn.textContent = `${b.name} (${b.price} Cookies) - Besitzt: ${b.amount}`;
+      btn.disabled = cookies < b.price;
+      btn.onclick = () => buyBuilding(i);
+      buildingsDiv.appendChild(btn);
+      buildingsDiv.appendChild(document.createElement('br'));
+    });
+  }
+
+  // Gebäude kaufen
+  function buyBuilding(i) {
+    if (cookies >= buildings[i].price) {
+      cookies -= buildings[i].price;
+      buildings[i].amount++;
+      // Preissteigerung: 15% pro Kauf
+      buildings[i].price = Math.ceil(buildings[i].price * 1.15);
+      updateDisplay();
+      checkAchievements();
+    } else {
+      setMessage("Nicht genug Cookies!");
+    }
+  }
+
+  // Achievement-Rendering
+  function renderAchievements() {
+    achievementListElem.innerHTML = '';
+    achievements.forEach(a => {
+      const div = document.createElement('div');
+      div.className = 'achievement' + (a.unlocked ? ' unlocked' : '');
+      div.textContent = `${a.name} - ${a.desc}`;
+      achievementListElem.appendChild(div);
+    });
+    secretAchievementListElem.innerHTML = '';
+    secretAchievements.forEach(sa => {
+      const div = document.createElement('div');
+      div.className = 'secret-achievement' + (sa.unlocked ? ' unlocked' : '');
+      div.textContent = `${sa.name} - ${sa.desc}`;
+      secretAchievementListElem.appendChild(div);
+    });
+  }
+
+  // Achievement-Prüfung
+  function checkAchievements() {
+    achievements.forEach(a => {
+      if (!a.unlocked && a.condition()) {
+        a.unlocked = true;
+        setMessage(`Achievement freigeschaltet: ${a.name}`);
+      }
+    });
+  }
+
+  // Secret Achievement freischalten
+  function unlockSecretAchievement(id) {
+    const ach = secretAchievements.find(sa => sa.id === id);
+    if (ach && !ach.unlocked) {
+      ach.unlocked = true;
+      setMessage(`Secret Achievement freigeschaltet: ${ach.name}`);
+      renderAchievements();
+    }
+  }
+
+  // Nachricht anzeigen
+  let msgTimeout;
+  function setMessage(msg) {
+    clearTimeout(msgTimeout);
+    messageElem.textContent = msg;
+    if (msg) {
+      msgTimeout = setTimeout(() => messageElem.textContent = '', 3000);
+    }
+  }
+
+  // Keks-Klick-Event
+  cookieElem.addEventListener('click', () => {
+    cookies++;
+    updateDisplay();
+    checkAchievements();
+  });
+
+  // Automatische CPS-Sammlung jede Sekunde
+  setInterval(() => {
+    cookies += cps();
+    updateDisplay();
+    checkAchievements();
+  }, 1000);
+
+  // Speichern
+  saveBtn.addEventListener('click', () => {
+    const saveName = saveNameInput.value.trim().toLowerCase();
+    if (!saveName) {
+      setMessage("Bitte einen Spielstand-Namen eingeben.");
+      return;
+    }
+
+    // Admin-Spielstand erfordert Passwort
+    if (saveName === 'admin' && !adminUnlocked) {
+      pwInputDiv.style.display = 'block';
+      setMessage("Admin-Spielstand erkannt. Passwort eingeben.");
+      return;
+    }
+
+    saveGame(saveName);
+  });
+
+  // Spielstand speichern
+  function saveGame(name) {
+    const saveData = {
+      cookies,
+      buildings,
+      achievements: achievements.map(a => a.unlocked),
+      secretAchievements: secretAchievements.map(sa => sa.unlocked)
+    };
+    localStorage.setItem('cookieSave_' + name, JSON.stringify(saveData));
+    setMessage(`Spielstand "${name}" gespeichert.`);
+  }
+
+  // Passwort prüfen
+  unlockBtn.addEventListener('click', () => {
+    const pw = adminPasswordInput.value;
+    if (pw === 'geheim123') {
+      adminUnlocked = true;
+      pwInputDiv.style.display = 'none';
+      setMessage("Admin-Zugang freigeschaltet!");
+      adminPanel.style.display = 'block';
+      saveGame('admin');
+    } else {
+      setMessage("Falsches Passwort!");
+    }
+    adminPasswordInput.value = '';
+  });
+
+  // Admin-Funktionen
+  add1000Btn.addEventListener('click', () => {
+    cookies += 1000;
+    updateDisplay();
+    checkAchievements();
+  });
+
+  resetCookiesBtn.addEventListener('click', () => {
+    cookies = 0;
+    updateDisplay();
+    setMessage("Cookies zurückgesetzt.");
+  });
+
+  showSecretPanelBtn.addEventListener('click', () => {
+    secretCodePanel.style.display = 'block';
+    unlockSecretAchievement('secret2'); // Admin Secret Achievement
+  });
+
+  adminLogoutBtn.addEventListener('click', () => {
+    adminUnlocked = false;
+    adminPanel.style.display = 'none';
+    setMessage("Admin-Logout durchgeführt.");
+  });
+
+  // Secret Code Panel
+  secretCodeBtn.addEventListener('click', () => {
+    const code = secretCodeInput.value.trim().toLowerCase();
+    if (code === 'open sesame') {
+      setMessage("Geheimer Code erkannt!");
+      unlockSecretAchievement('secret1');
+      secretMessageElem.textContent = "Du hast das geheime Achievement freigeschaltet!";
+    } else {
+      secretMessageElem.textContent = "Falscher Code!";
+    }
+    secretCodeInput.value = '';
+  });
+
+  closeSecretPanelBtn.addEventListener('click', () => {
+    secretCodePanel.style.display = 'none';
+    secretMessageElem.textContent = '';
+  });
+
+  // Initial Update
+  updateDisplay();
+})();
+</script>
+
+</body>
+</html>
